@@ -1,0 +1,54 @@
+# Local, $0 stack. No cloud services required to run the full system.
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./indexes:/app/indexes
+      - hf-cache:/opt/hf-cache
+    restart: unless-stopped
+    # Note: the `llm` service is opt-in via --profile local-llm; start it
+    # yourself or point LLM_BASE_URL at any OpenAI-compatible endpoint.
+
+  # Generation backend: local Ollama exposing an OpenAI-compatible endpoint.
+  # Pull the model inside the container after first start:
+  #   docker compose exec llm ollama pull qwen2.5:7b-instruct
+  llm:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+    profiles: ["local-llm"]
+
+  # One-shot indexer. Run: docker compose run --rm indexer ingest --cik 0000320193
+  indexer:
+    build: .
+    command: ["python", "-m", "secrag.cli", "ingest", "--dry-run"]
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./indexes:/app/indexes
+      - hf-cache:/opt/hf-cache
+    profiles: ["tools"]
+
+  # Upgrade path when the corpus exceeds single-process memory (documented in
+  # README "Deployment design"); default pipeline uses file-backed FAISS instead.
+  vectorstore:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant:/qdrant/storage
+    profiles: ["vectorstore"]
+
+volumes:
+  hf-cache:
+  ollama:
+  qdrant:

@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# Tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment and secrets
+.env
+.env.local
+
+# Local data: filings cache, indexes, HF weight cache — never in git
+data/raw/
+data/processed/
+indexes/
+*.faiss
+*.pkl
+checkpoints/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
